@@ -22,11 +22,12 @@ export interface ZaiConfig {
 }
 
 /**
- * General API endpoints — for direct API calls (text, image, OCR, tokenizer, vision completions).
- * Do NOT use for MCP/coding scenarios.
+ * Default API endpoint for direct API calls (text, image, OCR, tokenizer, vision completions).
+ * Uses the coding endpoint by default since most users are on the GLM Coding Plan.
+ * Override with Z_AI_BASE_URL if you have general API credits.
  */
 const BASE_URLS = {
-  ZAI: 'https://api.z.ai/api/paas/v4',
+  ZAI: 'https://api.z.ai/api/coding/paas/v4',
   ZHIPU: 'https://open.bigmodel.cn/api/paas/v4',
 } as const;
 

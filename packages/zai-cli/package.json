@@ -4,7 +4,7 @@
   "description": "CLI for Z.AI capabilities: vision, search, reader, repo, OCR, text, image, and tool discovery",
   "type": "module",
   "bin": {
-    "zai-tools": "./bin/zai-cli.js"
+    "zai-tools": "./bin/zai-tools.js"
   },
   "repository": {
     "type": "git",
