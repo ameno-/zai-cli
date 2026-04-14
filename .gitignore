@@ -17,6 +17,13 @@ yarn-error.log*
 # OS
 .DS_Store
 
+# Logs directories
+logs/
+
+# Agent tooling
+.claude/
+.letta/
+
 # Editors
 .vscode/
 .idea/

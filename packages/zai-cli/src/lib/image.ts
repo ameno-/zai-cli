@@ -8,8 +8,10 @@ import { FileError, ValidationError } from './errors.js';
 
 const IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png'];
 const VIDEO_EXTENSIONS = ['.mp4', '.mov', '.m4v', '.avi', '.webm', '.wmv'];
+export const PDF_EXTENSIONS = ['.pdf'];
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // 5MB
 const MAX_VIDEO_SIZE = 8 * 1024 * 1024; // 8MB
+export const MAX_PDF_SIZE = 50 * 1024 * 1024; // 50MB
 
 const MIME_TYPES: Record<string, string> = {
   '.jpg': 'image/jpeg',
@@ -20,6 +22,7 @@ const MIME_TYPES: Record<string, string> = {
   '.m4v': 'video/x-m4v',
   '.avi': 'video/x-msvideo',
   '.webm': 'video/webm',
+  '.pdf': 'application/pdf',
 };
 
 export function isUrl(source: string): boolean {
@@ -82,6 +85,52 @@ export function encodeImageToBase64(filePath: string): string {
   const resolvedPath = path.resolve(filePath);
   const ext = path.extname(resolvedPath).toLowerCase();
   const mimeType = MIME_TYPES[ext] || 'image/png';
+  const buffer = fs.readFileSync(resolvedPath);
+  const base64 = buffer.toString('base64');
+  return `data:${mimeType};base64,${base64}`;
+}
+
+export function validateOcrSource(source: string): void {
+  if (isUrl(source)) {
+    return; // URLs are validated by the API
+  }
+
+  const resolvedPath = path.resolve(source);
+
+  if (!fs.existsSync(resolvedPath)) {
+    throw new FileError(`File not found: ${source}`, 'Check the file path is correct');
+  }
+
+  const stats = fs.statSync(resolvedPath);
+  const ext = path.extname(resolvedPath).toLowerCase();
+
+  if (PDF_EXTENSIONS.includes(ext)) {
+    if (stats.size > MAX_PDF_SIZE) {
+      throw new ValidationError(
+        `PDF exceeds 50MB limit (${(stats.size / 1024 / 1024).toFixed(2)}MB)`
+      );
+    }
+    return;
+  }
+
+  if (IMAGE_EXTENSIONS.includes(ext)) {
+    if (stats.size > MAX_IMAGE_SIZE) {
+      throw new ValidationError(
+        `Image exceeds 5MB limit (${(stats.size / 1024 / 1024).toFixed(2)}MB)`
+      );
+    }
+    return;
+  }
+
+  throw new ValidationError(
+    `Unsupported OCR format: ${ext}. Supported: ${[...IMAGE_EXTENSIONS, ...PDF_EXTENSIONS].join(', ')}`
+  );
+}
+
+export function encodeFileToBase64(filePath: string): string {
+  const resolvedPath = path.resolve(filePath);
+  const ext = path.extname(resolvedPath).toLowerCase();
+  const mimeType = MIME_TYPES[ext] || 'application/octet-stream';
   const buffer = fs.readFileSync(resolvedPath);
   const base64 = buffer.toString('base64');
   return `data:${mimeType};base64,${base64}`;

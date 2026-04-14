@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/numman-ali/zai-cli/main/assets/zai-logo.svg" alt="Z.AI Logo" width="120" height="120">
+  <img src="https://raw.githubusercontent.com/ameno-/zai-cli/main/assets/zai-logo.svg" alt="Z.AI Logo" width="120" height="120">
 </p>
 
 <h1 align="center">ZAI CLI</h1>
@@ -9,11 +9,9 @@
 </p>
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/zai-cli"><img src="https://img.shields.io/npm/v/zai-cli.svg" alt="npm version"></a>
-  <a href="https://github.com/numman-ali/zai-cli/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
+  <a href="https://www.npmjs.com/package/zai-tools"><img src="https://img.shields.io/npm/v/zai-tools.svg" alt="npm version"></a>
+  <a href="https://github.com/ameno-/zai-cli/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
 </p>
-
-> **Found this useful?** Follow [@nummanali](https://x.com/nummanali) for more AI tooling!
 
 ---
 
@@ -31,9 +29,9 @@
 ```bash
 export Z_AI_API_KEY="your-api-key"
 
-npx zai-cli --help
-npx zai-cli vision analyze ./screenshot.png "What errors do you see?"
-npx zai-cli search "React 19 new features" --count 5
+npx zai-tools --help
+npx zai-tools vision analyze ./screenshot.png "What errors do you see?"
+npx zai-tools search "React 19 new features" --count 5
 ```
 
 Get your API key at: https://z.ai/manage-apikey/apikey-list
@@ -45,26 +43,26 @@ Get your API key at: https://z.ai/manage-apikey/apikey-list
 **OpenSkills** (universal - works with any AI coding agent):
 
 ```bash
-npx openskills install numman-ali/zai-cli
+npx openskills install ameno-/zai-cli
 ```
 
 **Claude Code** (native skill marketplace):
 
 ```bash
-claude skill install numman-ali/zai-cli --skill zai-cli
+claude skill install ameno-/zai-tools --skill zai-cli
 ```
 
 ### As a CLI Tool
 
 ```bash
 npm i -g zai-cli
-zai-cli --help
+zai-tools --help
 ```
 
 Or use directly with npx:
 
 ```bash
-npx zai-cli --help
+npx zai-tools --help
 ```
 
 ## Usage
@@ -72,39 +70,39 @@ npx zai-cli --help
 The CLI is self-documenting. Use `--help` at any level:
 
 ```bash
-zai-cli --help              # All commands
-zai-cli vision --help       # Vision commands
-zai-cli search --help       # Search options
-zai-cli repo --help         # GitHub repo commands
+zai-tools --help              # All commands
+zai-tools vision --help       # Vision commands
+zai-tools search --help       # Search options
+zai-tools repo --help         # GitHub repo commands
 ```
 
 ### Examples
 
 ```bash
 # Vision - analyze images
-zai-cli vision analyze ./image.png "Describe this"
-zai-cli vision ui-to-code ./design.png --output code
-zai-cli vision extract-text ./screenshot.png --language python
-zai-cli vision diagnose-error ./error.png
+zai-tools vision analyze ./image.png "Describe this"
+zai-tools vision ui-to-code ./design.png --output code
+zai-tools vision extract-text ./screenshot.png --language python
+zai-tools vision diagnose-error ./error.png
 
 # Search - web search
-zai-cli search "TypeScript best practices" --count 10
-zai-cli search "security news" --recency oneDay
+zai-tools search "TypeScript best practices" --count 10
+zai-tools search "security news" --recency oneDay
 
 # Reader - fetch web content
-zai-cli read https://docs.example.com/api
-zai-cli read https://blog.example.com --format text
+zai-tools read https://docs.example.com/api
+zai-tools read https://blog.example.com --format text
 
 # Repo - GitHub exploration
-zai-cli repo tree facebook/react
-zai-cli repo search vercel/next.js "app router"
-zai-cli repo read anthropics/anthropic-sdk-python README.md
-zai-cli repo search openai/codex "config" --language en
-zai-cli repo tree openai/codex --path codex-rs --depth 2
+zai-tools repo tree facebook/react
+zai-tools repo search vercel/next.js "app router"
+zai-tools repo read anthropics/anthropic-sdk-python README.md
+zai-tools repo search openai/codex "config" --language en
+zai-tools repo tree openai/codex --path codex-rs --depth 2
 
 # Doctor - check setup
-zai-cli doctor
-zai-cli doctor --no-vision
+zai-tools doctor
+zai-tools doctor --no-vision
 ```
 
 ## Output Format
@@ -130,7 +128,7 @@ Default output is **data-only** for token efficiency. Use `--output-format json`
 
 ## Contributing
 
-See [CONTRIBUTING.md](https://github.com/numman-ali/zai-cli/blob/main/CONTRIBUTING.md) for development setup and guidelines.
+See [CONTRIBUTING.md](https://github.com/ameno-/zai-cli/blob/main/CONTRIBUTING.md) for development setup and guidelines.
 
 ## Performance
 
@@ -142,9 +140,9 @@ node scripts/bench-tools.mjs
 
 ## License
 
-MIT - see [LICENSE](https://github.com/numman-ali/zai-cli/blob/main/LICENSE).
+MIT - see [LICENSE](https://github.com/ameno-/zai-cli/blob/main/LICENSE).
 
 ## Links
 
-- [GitHub Repository](https://github.com/numman-ali/zai-cli)
-- [OpenSkills](https://github.com/numman-ali/openskills)
+- [GitHub Repository](https://github.com/ameno-/zai-cli)
+- [npm package](https://www.npmjs.com/package/zai-cli)

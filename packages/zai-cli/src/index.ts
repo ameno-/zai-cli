@@ -1,7 +1,3 @@
-/**
- * zai-cli - CLI for Z.AI capabilities
- */
-
 import * as vision from './commands/vision.js';
 import { search, SEARCH_HELP } from './commands/search.js';
 import { read, READ_HELP } from './commands/read.js';
@@ -9,41 +5,71 @@ import { repoSearch, repoTree, repoRead, REPO_HELP } from './commands/repo.js';
 import { listTools, showTool, callTool, TOOLS_HELP, CALL_HELP } from './commands/tools.js';
 import { doctor, DOCTOR_HELP } from './commands/doctor.js';
 import { runCodeFile, evalCode, printInterfaces, printPromptTemplate, CODE_HELP } from './commands/code.js';
-import { outputError, setOutputMode } from './lib/output.js';
+import { outputError, setOutputMode, initAutoOutputMode, isRobotMode, getOutputMode } from './lib/output.js';
+import { formatErrorOutput, ZaiError } from './lib/errors.js';
+import { VISION_MODELS, TEXT_MODELS, IMAGE_MODELS } from './lib/models.js';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const { version: VERSION } = require('../package.json') as { version: string };
 
-const MAIN_HELP = `
-zai-cli v${VERSION} - CLI for Z.AI MCP services
+let globalModel: string | undefined;
 
-Usage: zai-cli <command> [args] [options]
+export function getGlobalModel(): string | undefined {
+  return globalModel;
+}
+
+const MAIN_HELP = `
+zai-tools v${VERSION} - CLI for Z.AI MCP services
+
+Usage: zai-tools <command> [args] [options]
 
 Commands:
-  vision   Image and video analysis (MCP)
-  search   Real-time web search
-  read     Fetch and parse web pages
-  repo     GitHub repository exploration
-  tools    List available MCP tools
-  tool     Show a tool schema
-  call     Call a tool directly
-  doctor   Environment + connectivity checks
-  code     Execute TypeScript tool chains (Code Mode)
+  vision     Image and video analysis (MCP)
+  search     Real-time web search
+  read       Fetch and parse web pages
+  repo       GitHub repository exploration
+  tools      List available MCP tools
+  tool       Show a tool schema
+  call       Call a tool directly
+  doctor     Environment + connectivity checks
+  code       Execute TypeScript tool chains (Code Mode)
+  auth       API key status and validation
+  config     View and set configuration defaults
+  ocr        OCR via layout parsing (glm-ocr)
+  text       LLM text chat completions
+  image      AI image generation
+  tokenize   Token counting
+  skill      Browse and run skill definitions
 
 Global Options:
   --output-format <data|json|pretty>  Output mode (default: data)
+  --json, -j                          Shorthand for --output-format json
+  --model, -m <model>                 Override model for this call
 
 Help:
-  zai-cli --help
-  zai-cli vision --help
-  zai-cli search --help
-  zai-cli read --help
-  zai-cli repo --help
-  zai-cli tools --help
-  zai-cli call --help
-  zai-cli code --help
+  zai-tools --help
+  zai-tools <command> --help
 `.trim();
+
+function compactJsonHelp(): string {
+  return JSON.stringify({
+    name: 'zai-tools',
+    v: VERSION,
+    commands: [
+      'vision', 'search', 'read', 'repo', 'tools', 'tool', 'call',
+      'doctor', 'code', 'auth', 'config', 'ocr', 'text', 'image',
+      'tokenize', 'skill',
+    ],
+    models: {
+      vision: [...VISION_MODELS],
+      text: [...TEXT_MODELS],
+      image: [...IMAGE_MODELS],
+    },
+    env: ['Z_AI_API_KEY', 'ZAI_API_KEY', 'Z_AI_MODE'],
+    flags: ['--json', '--model', '--output-format'],
+  });
+}
 
 function parseArgs(args: string[]): { flags: Record<string, string | boolean>; positional: string[] } {
   const flags: Record<string, string | boolean> = {};
@@ -92,22 +118,37 @@ function parseArgs(args: string[]): { flags: Record<string, string | boolean>; p
 
 function extractGlobalOptions(args: string[]): {
   outputFormat?: string;
+  model?: string;
   rest: string[];
+  explicitFormat: boolean;
 } {
   const rest: string[] = [];
   let outputFormat: string | undefined;
+  let model: string | undefined;
+  let explicitFormat = false;
 
   for (let i = 0; i < args.length; i += 1) {
     const arg = args[i];
     if (arg === '--output-format' || arg === '-O') {
       outputFormat = args[i + 1];
+      explicitFormat = true;
+      i += 1;
+      continue;
+    }
+    if (arg === '--json' || arg === '-j') {
+      outputFormat = 'json';
+      explicitFormat = true;
+      continue;
+    }
+    if (arg === '--model' || arg === '-m') {
+      model = args[i + 1];
       i += 1;
       continue;
     }
     rest.push(arg);
   }
 
-  return { outputFormat, rest };
+  return { outputFormat, model, rest, explicitFormat };
 }
 
 function applyOutputMode(mode?: string): void {
@@ -116,10 +157,10 @@ function applyOutputMode(mode?: string): void {
     setOutputMode(mode);
     return;
   }
-  outputError(`Invalid output format: ${mode}`, 'INVALID_ARGS', 'Use data, json, or pretty');
+  outputError(`Invalid output format: ${mode}`, 'INVALID_ARGS', 'Use data, json, or pretty', 2);
 }
 
-async function handleVision(args: string[]): Promise<void> {
+async function handleVision(args: string[], model?: string): Promise<void> {
   const { flags, positional } = parseArgs(args);
 
   if (flags.help || flags.h || positional.length === 0) {
@@ -134,65 +175,82 @@ async function handleVision(args: string[]): Promise<void> {
   switch (command) {
     case 'analyze':
       if (!source) {
-        outputError('Missing image source', 'INVALID_ARGS', 'Usage: zai-cli vision analyze <image> [prompt]');
+        outputError('Missing image source', 'INVALID_ARGS', 'Usage: zai-tools vision analyze <image> [prompt]', 2);
       }
-      await vision.analyze(source, prompt);
+      await vision.analyze(source, prompt, model);
       break;
 
     case 'ui-to-code':
       if (!source) {
-        outputError('Missing image source', 'INVALID_ARGS', 'Usage: zai-cli vision ui-to-code <image> [prompt]');
+        outputError('Missing image source', 'INVALID_ARGS', 'Usage: zai-tools vision ui-to-code <image> [prompt]', 2);
       }
       const outputType = (flags.output as string) || 'code';
-      await vision.uiToCode(source, prompt, outputType as 'code' | 'prompt' | 'spec' | 'description');
+      await vision.uiToCode(source, prompt, outputType as 'code' | 'prompt' | 'spec' | 'description', model);
       break;
 
     case 'extract-text':
       if (!source) {
-        outputError('Missing image source', 'INVALID_ARGS', 'Usage: zai-cli vision extract-text <image> [prompt] [--language <lang>]');
+        outputError('Missing image source', 'INVALID_ARGS', 'Usage: zai-tools vision extract-text <image> [prompt] [--language <lang>]', 2);
       }
-      await vision.extractText(source, prompt, flags.language as string);
+      await vision.extractText(source, prompt, flags.language as string, model);
       break;
 
     case 'diagnose-error':
       if (!source) {
-        outputError('Missing image source', 'INVALID_ARGS', 'Usage: zai-cli vision diagnose-error <image> [prompt] [--context <ctx>]');
+        outputError('Missing image source', 'INVALID_ARGS', 'Usage: zai-tools vision diagnose-error <image> [prompt] [--context <ctx>]', 2);
       }
-      await vision.diagnoseError(source, prompt, flags.context as string);
+      await vision.diagnoseError(source, prompt, flags.context as string, model);
       break;
 
     case 'diagram':
       if (!source) {
-        outputError('Missing image source', 'INVALID_ARGS', 'Usage: zai-cli vision diagram <image> [prompt] [--type <type>]');
+        outputError('Missing image source', 'INVALID_ARGS', 'Usage: zai-tools vision diagram <image> [prompt] [--type <type>]', 2);
       }
-      await vision.diagram(source, prompt, flags.type as string);
+      await vision.diagram(source, prompt, flags.type as string, model);
       break;
 
     case 'chart':
       if (!source) {
-        outputError('Missing image source', 'INVALID_ARGS', 'Usage: zai-cli vision chart <image> [prompt] [--focus <focus>]');
+        outputError('Missing image source', 'INVALID_ARGS', 'Usage: zai-tools vision chart <image> [prompt] [--focus <focus>]', 2);
       }
-      await vision.chart(source, prompt, flags.focus as string);
+      await vision.chart(source, prompt, flags.focus as string, model);
       break;
 
     case 'diff':
       const actual = positional[2];
       const diffPrompt = positional[3];
       if (!source || !actual) {
-        outputError('Missing image sources', 'INVALID_ARGS', 'Usage: zai-cli vision diff <expected> <actual> [prompt]');
+        outputError('Missing image sources', 'INVALID_ARGS', 'Usage: zai-tools vision diff <expected> <actual> [prompt]', 2);
       }
-      await vision.diff(source, actual, diffPrompt);
+      await vision.diff(source, actual, diffPrompt, model);
       break;
 
     case 'video':
       if (!source) {
-        outputError('Missing video source', 'INVALID_ARGS', 'Usage: zai-cli vision video <video> [prompt]');
+        outputError('Missing video source', 'INVALID_ARGS', 'Usage: zai-tools vision video <video> [prompt]', 2);
       }
-      await vision.video(source, prompt);
+      await vision.video(source, prompt, model);
+      break;
+
+    case 'prompt-gen':
+      if (!source) {
+        outputError('Missing image source', 'INVALID_ARGS', 'Usage: zai-tools vision prompt-gen <image> [--output image|video]', 2);
+      }
+      await vision.promptGen(source, (flags.output as string) || 'image', model);
+      break;
+
+    case 'ground':
+      if (!source) {
+        outputError('Missing image source', 'INVALID_ARGS', 'Usage: zai-tools vision ground <image> <target> [prompt]', 2);
+      }
+      if (!prompt) {
+        outputError('Missing target to locate', 'INVALID_ARGS', 'Usage: zai-tools vision ground <image> <target> [prompt]', 2);
+      }
+      await vision.ground(source, prompt, positional[3], model);
       break;
 
     default:
-      outputError(`Unknown vision command: ${command}`, 'INVALID_ARGS', 'Run "zai-cli vision --help" for available commands');
+      outputError(`Unknown vision command: ${command}`, 'INVALID_ARGS', 'Run "zai-tools vision --help" for available commands', 2);
   }
 }
 
@@ -252,7 +310,7 @@ async function handleRepo(args: string[]): Promise<void> {
     case 'search':
       const query = positional.slice(2).join(' ');
       if (!repo || !query) {
-        outputError('Missing repo or query', 'INVALID_ARGS', 'Usage: zai-cli repo search <owner/repo> <query>');
+        outputError('Missing repo or query', 'INVALID_ARGS', 'Usage: zai-tools repo search <owner/repo> <query>', 2);
       }
       await repoSearch(repo, query, {
         language: flags.language as 'en' | 'zh',
@@ -261,7 +319,7 @@ async function handleRepo(args: string[]): Promise<void> {
 
     case 'tree':
       if (!repo) {
-        outputError('Missing repo', 'INVALID_ARGS', 'Usage: zai-cli repo tree <owner/repo>');
+        outputError('Missing repo', 'INVALID_ARGS', 'Usage: zai-tools repo tree <owner/repo>', 2);
       }
       await repoTree(repo, {
         path: flags.path as string,
@@ -272,13 +330,13 @@ async function handleRepo(args: string[]): Promise<void> {
     case 'read':
       const path = positional[2];
       if (!repo || !path) {
-        outputError('Missing repo or path', 'INVALID_ARGS', 'Usage: zai-cli repo read <owner/repo> <path>');
+        outputError('Missing repo or path', 'INVALID_ARGS', 'Usage: zai-tools repo read <owner/repo> <path>', 2);
       }
       await repoRead(repo, path);
       break;
 
     default:
-      outputError(`Unknown repo command: ${command}`, 'INVALID_ARGS', 'Run "zai-cli repo --help" for available commands');
+      outputError(`Unknown repo command: ${command}`, 'INVALID_ARGS', 'Run "zai-tools repo --help" for available commands', 2);
   }
 }
 
@@ -356,7 +414,7 @@ async function handleCode(args: string[]): Promise<void> {
     case 'run': {
       const filePath = positional[1];
       if (!filePath) {
-        outputError('Missing code file', 'INVALID_ARGS', 'Usage: zai-cli code run <file>');
+        outputError('Missing code file', 'INVALID_ARGS', 'Usage: zai-tools code run <file>', 2);
       }
       await runCodeFile(filePath, { timeout, includeLogs });
       break;
@@ -364,7 +422,7 @@ async function handleCode(args: string[]): Promise<void> {
     case 'eval': {
       const code = positional.slice(1).join(' ');
       if (!code) {
-        outputError('Missing code string', 'INVALID_ARGS', 'Usage: zai-cli code eval <code>');
+        outputError('Missing code string', 'INVALID_ARGS', 'Usage: zai-tools code eval <code>', 2);
       }
       await evalCode(code, { timeout, includeLogs });
       break;
@@ -376,71 +434,130 @@ async function handleCode(args: string[]): Promise<void> {
       printPromptTemplate();
       break;
     default:
-      outputError(`Unknown code command: ${command}`, 'INVALID_ARGS', 'Run "zai-cli code --help" for available commands');
+      outputError(`Unknown code command: ${command}`, 'INVALID_ARGS', 'Run "zai-tools code --help" for available commands', 2);
   }
 }
 
 export async function main(args: string[]): Promise<void> {
-  const cleanArgs = args[0]?.includes('node') || args[0]?.includes('zai-cli')
+  const cleanArgs = args[0]?.includes('node') || args[0]?.includes('zai-tools')
     ? args.slice(2)
     : args;
 
-  const { outputFormat, rest } = extractGlobalOptions(cleanArgs);
+  const { outputFormat, model, rest, explicitFormat } = extractGlobalOptions(cleanArgs);
   applyOutputMode(outputFormat);
 
+  if (!explicitFormat) {
+    initAutoOutputMode();
+  }
+
+  globalModel = model;
+
   if (rest.length === 0 || rest[0] === '--help' || rest[0] === '-h') {
-    console.log(MAIN_HELP);
+    if (isRobotMode()) {
+      console.log(compactJsonHelp());
+    } else {
+      console.log(MAIN_HELP);
+    }
     return;
   }
 
   if (rest[0] === '--version' || rest[0] === '-v') {
-    console.log(VERSION);
+    if (isRobotMode()) {
+      console.log(JSON.stringify({ version: VERSION }));
+    } else {
+      console.log(VERSION);
+    }
     return;
   }
 
   const command = rest[0];
   const commandArgs = rest.slice(1);
 
-  switch (command) {
-    case 'vision':
-      await handleVision(commandArgs);
-      break;
-    case 'search':
-      await handleSearch(commandArgs);
-      break;
-    case 'read':
-      await handleRead(commandArgs);
-      break;
-    case 'repo':
-      await handleRepo(commandArgs);
-      break;
-    case 'tools':
-      await handleTools(commandArgs);
-      break;
-    case 'tool':
-      await handleTool(commandArgs);
-      break;
-    case 'call':
-      await handleCall(commandArgs);
-      break;
-    case 'doctor':
-      await handleDoctor(commandArgs);
-      break;
-    case 'code':
-      await handleCode(commandArgs);
-      break;
-    default:
-      outputError(`Unknown command: ${command}`, 'INVALID_ARGS', 'Run "zai-cli --help" for available commands');
+  try {
+    switch (command) {
+      case 'vision':
+        await handleVision(commandArgs, model);
+        break;
+      case 'search':
+        await handleSearch(commandArgs);
+        break;
+      case 'read':
+        await handleRead(commandArgs);
+        break;
+      case 'repo':
+        await handleRepo(commandArgs);
+        break;
+      case 'tools':
+        await handleTools(commandArgs);
+        break;
+      case 'tool':
+        await handleTool(commandArgs);
+        break;
+      case 'call':
+        await handleCall(commandArgs);
+        break;
+      case 'doctor':
+        await handleDoctor(commandArgs);
+        break;
+      case 'code':
+        await handleCode(commandArgs);
+        break;
+      case 'auth': {
+        const { handleAuth } = await import('./commands/auth.js');
+        await handleAuth(commandArgs, parseArgs);
+        break;
+      }
+      case 'config': {
+        const { handleConfig } = await import('./commands/config-cmd.js');
+        await handleConfig(commandArgs, parseArgs);
+        break;
+      }
+      case 'ocr': {
+        const { handleOcr } = await import('./commands/ocr.js');
+        await handleOcr(commandArgs, parseArgs);
+        break;
+      }
+      case 'text': {
+        const { handleText } = await import('./commands/text.js');
+        await handleText(commandArgs, parseArgs, model);
+        break;
+      }
+      case 'image': {
+        const { handleImage } = await import('./commands/image.js');
+        await handleImage(commandArgs, parseArgs, model);
+        break;
+      }
+      case 'tokenize': {
+        const { handleTokenize } = await import('./commands/tokenize.js');
+        await handleTokenize(commandArgs, parseArgs, model);
+        break;
+      }
+      case 'skill': {
+        const { handleSkill } = await import('./commands/skill.js');
+        await handleSkill(commandArgs, parseArgs);
+        break;
+      }
+      default:
+        outputError(`Unknown command: ${command}`, 'INVALID_ARGS', 'Run "zai-tools --help" for available commands', 2);
+    }
+  } catch (err) {
+    if (err instanceof ZaiError) {
+      console.error(formatErrorOutput(err));
+      process.exit(err.exitCode);
+    }
+    throw err;
   }
 }
 
 main(process.argv)
   .then(() => process.exit(0))
   .catch((error) => {
+    const exitCode = error instanceof ZaiError ? error.exitCode : 1;
     console.error(JSON.stringify({
       success: false,
       error: error.message,
-      code: 'FATAL_ERROR',
+      code: error instanceof ZaiError ? error.code : 'FATAL_ERROR',
+      exitCode,
     }, null, 2));
-    process.exit(1);
+    process.exit(exitCode);
   });

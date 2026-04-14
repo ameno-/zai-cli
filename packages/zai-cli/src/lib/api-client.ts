@@ -1,5 +1,5 @@
 /**
- * Z.AI API client for vision, search, and reader
+ * Z.AI API client for vision, search, reader, text, image, OCR, and tokenizer
  */
 
 import { loadConfig, type ZaiConfig } from './config.js';
@@ -28,7 +28,7 @@ export interface Message {
   content: string | MessageContent[];
 }
 
-// Vision API types
+// Vision / Chat API types
 export interface VisionRequest {
   model: string;
   messages: Message[];
@@ -108,6 +108,59 @@ export interface ReaderResponse {
   };
 }
 
+// Tokenizer API types
+export interface TokenizeResponse {
+  id: string;
+  request_id?: string;
+  created: number;
+  usage: {
+    prompt_tokens: number;
+    total_tokens: number;
+    image_tokens?: number;
+    video_tokens?: number;
+  };
+}
+
+// OCR / Layout Parsing API types
+export interface OcrLayoutDetail {
+  type: string;
+  text?: string;
+  html?: string;
+  latex?: string;
+  page_id?: number;
+  bbox?: number[];
+}
+
+export interface OcrResponse {
+  id: string;
+  created: number;
+  model: string;
+  choices: Array<{
+    index: number;
+    message: { role: string; content: string };
+    finish_reason: string;
+  }>;
+  usage: {
+    prompt_tokens: number;
+    completion_tokens: number;
+    total_tokens: number;
+  };
+  md_results: string[];
+  layout_details?: OcrLayoutDetail[];
+  layout_visualization?: string | null;
+  data_info?: Record<string, unknown>;
+}
+
+// Image Generation API types
+export interface ImageGenerationResponse {
+  created: number;
+  data: Array<{
+    url?: string;
+    b64_json?: string;
+    revised_prompt?: string;
+  }>;
+}
+
 /**
  * Retry wrapper with exponential backoff
  */
@@ -177,9 +230,8 @@ export class ZaiApiClient {
         let errorMessage = `HTTP ${response.status}: ${text}`;
 
         try {
-          const errorJson = JSON.parse(text);
-          // Handle nested error objects
-          const msg = errorJson.message || errorJson.error?.message || errorJson.error;
+          const errorJson = JSON.parse(text) as { message?: unknown; error?: { message?: unknown } | string };
+          const msg = errorJson.message || (typeof errorJson.error === 'object' ? errorJson.error?.message : errorJson.error);
           if (typeof msg === 'string') {
             errorMessage = msg;
           } else if (typeof msg === 'object') {
@@ -219,12 +271,87 @@ export class ZaiApiClient {
   }
 
   /**
-   * Vision completions API for image/video analysis
+   * Stream SSE response, writing content chunks to stdout
    */
-  async visionComplete(messages: Message[]): Promise<VisionResponse> {
+  private async streamRequest(endpoint: string, body: unknown): Promise<void> {
+    const url = `${this.config.baseUrl}${endpoint}`;
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), this.config.timeout);
+
+    try {
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${this.config.apiKey}`,
+          'Content-Type': 'application/json',
+          'Accept-Language': 'en-US,en',
+        },
+        body: JSON.stringify(body),
+        signal: controller.signal,
+      });
+
+      clearTimeout(timeoutId);
+
+      if (!response.ok) {
+        const text = await response.text();
+        let errorMessage = `HTTP ${response.status}: ${text}`;
+        try {
+          const errorJson = JSON.parse(text) as { message?: unknown; error?: { message?: unknown } | string };
+          const msg = errorJson.message || (typeof errorJson.error === 'object' ? errorJson.error?.message : errorJson.error);
+          if (typeof msg === 'string') errorMessage = msg;
+        } catch { /* use text as-is */ }
+        if (response.status === 401 || response.status === 403) throw new AuthError(errorMessage);
+        throw new ApiError(errorMessage, response.status);
+      }
+
+      if (!response.body) throw new ApiError('No response body for streaming', 500);
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n');
+        buffer = lines.pop() ?? '';
+
+        for (const line of lines) {
+          const trimmed = line.trim();
+          if (!trimmed || trimmed === 'data: [DONE]') continue;
+          if (trimmed.startsWith('data: ')) {
+            try {
+              const parsed = JSON.parse(trimmed.slice(6)) as {
+                choices?: Array<{ delta?: { content?: string } }>;
+              };
+              const chunk = parsed.choices?.[0]?.delta?.content;
+              if (chunk) process.stdout.write(chunk);
+            } catch { /* skip malformed chunks */ }
+          }
+        }
+      }
+      process.stdout.write('\n');
+    } catch (error) {
+      clearTimeout(timeoutId);
+      if (error instanceof AuthError || error instanceof ApiError) throw error;
+      if (error instanceof Error) {
+        if (error.name === 'AbortError') throw new TimeoutError(this.config.timeout);
+        if (error.message.includes('fetch')) throw new NetworkError(error.message);
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * Vision completions API for image/video analysis (direct, no MCP)
+   */
+  async visionComplete(messages: Message[], modelOverride?: string): Promise<VisionResponse> {
+    const model = modelOverride || this.config.visionModel;
     return withRetry(() =>
       this.request<VisionResponse>('/chat/completions', {
-        model: this.config.visionModel,
+        model,
         messages,
         thinking: { type: 'enabled' },
         stream: false,
@@ -233,6 +360,87 @@ export class ZaiApiClient {
         max_tokens: this.config.maxTokens,
       })
     );
+  }
+
+  /**
+   * Text chat completions — supports streaming
+   * Returns null when stream:true (output goes directly to stdout)
+   */
+  async textChat(params: {
+    model: string;
+    messages: Message[];
+    stream?: boolean;
+    temperature?: number;
+    topP?: number;
+    maxTokens?: number;
+  }): Promise<VisionResponse | null> {
+    const body = {
+      model: params.model,
+      messages: params.messages,
+      stream: params.stream ?? false,
+      temperature: params.temperature ?? this.config.temperature,
+      top_p: params.topP ?? this.config.topP,
+      max_tokens: params.maxTokens ?? this.config.maxTokens,
+    };
+
+    if (params.stream) {
+      await this.streamRequest('/chat/completions', body);
+      return null;
+    }
+
+    return withRetry(() => this.request<VisionResponse>('/chat/completions', body));
+  }
+
+  /**
+   * Token counting API
+   */
+  async tokenize(model: string, messages: Message[]): Promise<TokenizeResponse> {
+    return this.request<TokenizeResponse>('/tokenizer', { model, messages });
+  }
+
+  /**
+   * OCR via layout parsing (glm-ocr model)
+   */
+  async layoutParse(params: {
+    file: string;
+    returnCropImages?: boolean;
+    needLayoutVisualization?: boolean;
+    startPageId?: number;
+    endPageId?: number;
+  }): Promise<OcrResponse> {
+    const body: Record<string, unknown> = {
+      model: 'glm-ocr',
+      file: params.file,
+    };
+    if (params.returnCropImages !== undefined) body.return_crop_images = params.returnCropImages;
+    if (params.needLayoutVisualization !== undefined) body.need_layout_visualization = params.needLayoutVisualization;
+    if (params.startPageId !== undefined) body.start_page_id = params.startPageId;
+    if (params.endPageId !== undefined) body.end_page_id = params.endPageId;
+
+    return withRetry(() => this.request<OcrResponse>('/layout_parsing', body));
+  }
+
+  /**
+   * Image generation API
+   */
+  async generateImage(params: {
+    model: string;
+    prompt: string;
+    size?: string;
+    quality?: 'hd' | 'standard';
+    noWatermark?: boolean;
+    userId?: string;
+  }): Promise<ImageGenerationResponse> {
+    const body: Record<string, unknown> = {
+      model: params.model,
+      prompt: params.prompt,
+    };
+    if (params.size) body.size = params.size;
+    if (params.quality) body.quality = params.quality;
+    if (params.noWatermark) body.no_watermark = params.noWatermark;
+    if (params.userId) body.user = params.userId;
+
+    return withRetry(() => this.request<ImageGenerationResponse>('/images/generations', body));
   }
 
   /**

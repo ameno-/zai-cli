@@ -74,9 +74,9 @@ export class ZaiMcpClient {
   private client: UtcpClient | null = null;
   private initPromise: Promise<void> | null = null;
   private isInitialized = false;
-  private options: { enableVision?: boolean };
+  private options: { enableVision?: boolean; model?: string };
 
-  constructor(options: { enableVision?: boolean } = {}) {
+  constructor(options: { enableVision?: boolean; model?: string } = {}) {
     this.options = options;
   }
 
@@ -97,7 +97,10 @@ export class ZaiMcpClient {
   private async _doInit(): Promise<void> {
     try {
       this.client = await UtcpClient.create();
-      const result = await this.client.registerManual(buildMcpCallTemplate(this.options));
+      const result = await this.client.registerManual(buildMcpCallTemplate({
+        enableVision: this.options.enableVision,
+        model: this.options.model,
+      }));
 
       if (!result.success) {
         throw new ApiError(`Failed to register MCP servers: ${result.errors.join(', ')}`, 500);

@@ -42,6 +42,7 @@ function toEnvString(value: string | number | undefined): string | undefined {
 
 export interface McpTemplateOptions {
   enableVision?: boolean;
+  model?: string;
 }
 
 export function buildMcpCallTemplate(options: McpTemplateOptions = {}) {
@@ -60,17 +61,22 @@ export function buildMcpCallTemplate(options: McpTemplateOptions = {}) {
   const visionCwd = process.env.Z_AI_VISION_MCP_CWD || process.cwd();
 
   const mode = config.mode;
-  const baseUrl = ensureTrailingSlash(config.baseUrl);
+  // MCP servers use the coding endpoint, not the general API endpoint
+  const codingBaseUrl = ensureTrailingSlash(config.codingBaseUrl);
 
   const visionEnv: Record<string, string> = {
     Z_AI_API_KEY: apiKey,
-    Z_AI_BASE_URL: baseUrl,
+    Z_AI_BASE_URL: codingBaseUrl,
     Z_AI_MODE: mode,
     PLATFORM_MODE: mode,
   };
 
+  if (options.model) {
+    visionEnv.Z_AI_VISION_MODEL = options.model;
+  }
+
   const envEntries: Array<[string, string | undefined]> = [
-    ['Z_AI_VISION_MODEL', toEnvString(config.visionModel)],
+    ['Z_AI_VISION_MODEL', options.model ? undefined : toEnvString(config.visionModel)],
     ['Z_AI_VISION_MODEL_TEMPERATURE', toEnvString(config.temperature)],
     ['Z_AI_VISION_MODEL_TOP_P', toEnvString(config.topP)],
     ['Z_AI_VISION_MODEL_MAX_TOKENS', toEnvString(config.maxTokens)],
