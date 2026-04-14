@@ -136,6 +136,15 @@ function extractGlobalOptions(args: string[]): {
       continue;
     }
     if (arg === '--json' || arg === '-j') {
+      // --json with a value that starts with '{' or '[' is a subcommand argument
+      // (e.g., 'call --json {...}'); pass it through. Otherwise it's the output format flag.
+      const next = args[i + 1];
+      if (next && (next.startsWith('{') || next.startsWith('['))) {
+        // Pass through to subcommand
+        rest.push(arg, next);
+        i += 1;
+        continue;
+      }
       outputFormat = 'json';
       explicitFormat = true;
       continue;
