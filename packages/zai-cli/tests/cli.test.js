@@ -1,5 +1,5 @@
 /**
- * CLI integration tests for zai-cli
+ * CLI integration tests for zai-tools
  */
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert';
@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const CLI_PATH = join(__dirname, '..', 'bin', 'zai-cli.js');
+const CLI_PATH = join(__dirname, '..', 'bin', 'zai-tools.js');
 
 /**
  * Run the CLI with given arguments and return stdout/stderr
@@ -45,7 +45,7 @@ describe('CLI Help Commands', () => {
   it('should show main help with --help', async () => {
     const { stdout, code } = await runCli(['--help'], { env: { Z_AI_API_KEY: 'test' } });
     assert.strictEqual(code, 0);
-    assert.ok(stdout.includes('zai-cli'));
+    assert.ok(stdout.includes('zai-tools'));
     assert.ok(stdout.includes('vision'));
     assert.ok(stdout.includes('search'));
     assert.ok(stdout.includes('read'));
@@ -57,19 +57,21 @@ describe('CLI Help Commands', () => {
   it('should show main help with -h', async () => {
     const { stdout, code } = await runCli(['-h'], { env: { Z_AI_API_KEY: 'test' } });
     assert.strictEqual(code, 0);
-    assert.ok(stdout.includes('zai-cli'));
+    assert.ok(stdout.includes('zai-tools'));
   });
 
   it('should show main help with no arguments', async () => {
+    // Non-TTY spawn → robot mode → compact JSON help
     const { stdout, code } = await runCli([], { env: { Z_AI_API_KEY: 'test' } });
     assert.strictEqual(code, 0);
-    assert.ok(stdout.includes('Usage:'));
+    assert.ok(stdout.includes('zai-tools'));
   });
 
   it('should show version with --version', async () => {
+    // Non-TTY spawn → robot mode → JSON version output
     const { stdout, code } = await runCli(['--version'], { env: { Z_AI_API_KEY: 'test' } });
     assert.strictEqual(code, 0);
-    assert.match(stdout.trim(), /^\d+\.\d+\.\d+$/);
+    assert.match(stdout.trim(), /\d+\.\d+\.\d+/);
   });
 
   it('should show vision help', async () => {
@@ -130,8 +132,9 @@ describe('CLI Help Commands', () => {
 
 describe('CLI Error Handling', () => {
   it('should error on unknown command', async () => {
+    // Unknown command → INVALID_ARGS → exit code 2
     const { stderr, code } = await runCli(['unknown'], { env: { Z_AI_API_KEY: 'test' } });
-    assert.strictEqual(code, 1);
+    assert.strictEqual(code, 2);
     const error = JSON.parse(stderr);
     assert.strictEqual(error.success, false);
     assert.ok(error.error.includes('Unknown command'));
@@ -142,24 +145,27 @@ describe('CLI Error Handling', () => {
   // This behavior is tested manually during development
 
   it('should error on vision without source', async () => {
+    // Missing required arg → INVALID_ARGS → exit code 2
     const { stderr, code } = await runCli(['vision', 'analyze'], { env: { Z_AI_API_KEY: 'test' } });
-    assert.strictEqual(code, 1);
+    assert.strictEqual(code, 2);
     const error = JSON.parse(stderr);
     assert.strictEqual(error.success, false);
     assert.ok(error.error.includes('Missing'));
   });
 
   it('should error on unknown vision command', async () => {
+    // Unknown subcommand → INVALID_ARGS → exit code 2
     const { stderr, code } = await runCli(['vision', 'unknown', 'file.png'], { env: { Z_AI_API_KEY: 'test' } });
-    assert.strictEqual(code, 1);
+    assert.strictEqual(code, 2);
     const error = JSON.parse(stderr);
     assert.strictEqual(error.success, false);
     assert.ok(error.error.includes('Unknown vision command'));
   });
 
   it('should error on repo without repo name', async () => {
+    // Missing required arg → INVALID_ARGS → exit code 2
     const { stderr, code } = await runCli(['repo', 'tree'], { env: { Z_AI_API_KEY: 'test' } });
-    assert.strictEqual(code, 1);
+    assert.strictEqual(code, 2);
     const error = JSON.parse(stderr);
     assert.strictEqual(error.success, false);
     assert.ok(error.error.includes('Missing'));
@@ -171,18 +177,19 @@ describe('CLI Output Format', () => {
     const { stdout, code } = await runCli(['--output-format', 'json', '--help'], { env: { Z_AI_API_KEY: 'test' } });
     assert.strictEqual(code, 0);
     // Help output is plain text, not JSON wrapped
-    assert.ok(stdout.includes('zai-cli'));
+    assert.ok(stdout.includes('zai-tools'));
   });
 
   it('should support --output-format pretty', async () => {
     const { stdout, code } = await runCli(['--output-format', 'pretty', '--help'], { env: { Z_AI_API_KEY: 'test' } });
     assert.strictEqual(code, 0);
-    assert.ok(stdout.includes('zai-cli'));
+    assert.ok(stdout.includes('zai-tools'));
   });
 
   it('should reject invalid output format', async () => {
+    // Invalid flag value → INVALID_ARGS → exit code 2
     const { stderr, code } = await runCli(['--output-format', 'invalid', 'doctor'], { env: { Z_AI_API_KEY: 'test' } });
-    assert.strictEqual(code, 1);
+    assert.strictEqual(code, 2);
     const error = JSON.parse(stderr);
     assert.strictEqual(error.success, false);
     assert.ok(error.error.includes('Invalid output format'));

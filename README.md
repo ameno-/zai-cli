@@ -9,13 +9,13 @@
 </p>
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/zai-cli"><img src="https://img.shields.io/npm/v/zai-cli.svg" alt="npm version"></a>
+  <a href="https://www.npmjs.com/package/zai-tools"><img src="https://img.shields.io/npm/v/zai-tools.svg" alt="npm version"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
 </p>
 
-> **Found this useful?** Follow [@nummanali](https://x.com/nummanali) for more AI tooling!
-
 ---
+
+
 
 ## Features
 
@@ -23,17 +23,22 @@
 - **Search** - Real-time web search with domain and recency filtering
 - **Reader** - Fetch and parse web pages to markdown
 - **Repo** - Search and read GitHub repository code via ZRead
+- **OCR** - Extract text, tables, formulas from images and PDFs
+- **Text** - LLM chat completions with streaming
+- **Image** - AI image generation
+- **Tokenize** - Token counting
 - **Tools** - MCP tool discovery, schemas, and raw calls
 - **Code Mode** - TypeScript tool chaining for agent automation
+- **Skills** - Browse and run bundled skill definitions and multi-step pipelines
 
 ## Quick Start
 
 ```bash
 export Z_AI_API_KEY="your-api-key"
 
-npx zai-cli --help
-npx zai-cli vision analyze ./screenshot.png "What errors do you see?"
-npx zai-cli search "React 19 new features" --count 5
+npx zai-tools --help
+npx zai-tools vision analyze ./screenshot.png "What errors do you see?"
+npx zai-tools search "React 19 new features" --count 5
 ```
 
 Get your API key at: https://z.ai/manage-apikey/apikey-list
@@ -45,26 +50,26 @@ Get your API key at: https://z.ai/manage-apikey/apikey-list
 **OpenSkills** (universal - works with any AI coding agent):
 
 ```bash
-npx openskills install numman-ali/zai-cli
+npx openskills install ameno-/zai-cli
 ```
 
 **Claude Code** (native skill marketplace):
 
 ```bash
-claude skill install numman-ali/zai-cli --skill zai-cli
+claude skill install ameno-/zai-tools --skill zai-cli
 ```
 
 ### As a CLI Tool
 
 ```bash
-npm i -g zai-cli
-zai-cli --help
+npm i -g zai-tools
+zai-tools --help
 ```
 
 Or use directly with npx:
 
 ```bash
-npx zai-cli --help
+npx zai-tools --help
 ```
 
 ## Usage
@@ -72,44 +77,71 @@ npx zai-cli --help
 The CLI is self-documenting. Use `--help` at any level:
 
 ```bash
-zai-cli --help              # All commands
-zai-cli vision --help       # Vision commands
-zai-cli search --help       # Search options
-zai-cli repo --help         # GitHub repo commands
+zai-tools --help              # All commands
+zai-tools vision --help       # Vision commands
+zai-tools search --help       # Search options
+zai-tools repo --help         # GitHub repo commands
 ```
 
 ### Examples
 
 ```bash
 # Vision - analyze images
-zai-cli vision analyze ./image.png "Describe this"
-zai-cli vision ui-to-code ./design.png --output code
-zai-cli vision extract-text ./screenshot.png --language python
-zai-cli vision diagnose-error ./error.png
+zai-tools vision analyze ./image.png "Describe this"
+zai-tools vision ui-to-code ./design.png --output code
+zai-tools vision extract-text ./screenshot.png --language python
+zai-tools vision diagnose-error ./error.png
 
 # Search - web search
-zai-cli search "TypeScript best practices" --count 10
-zai-cli search "security news" --recency oneDay
+zai-tools search "TypeScript best practices" --count 10
+zai-tools search "security news" --recency oneDay
 
 # Reader - fetch web content
-zai-cli read https://docs.example.com/api
-zai-cli read https://blog.example.com --format text
+zai-tools read https://docs.example.com/api
+zai-tools read https://blog.example.com --format text
 
 # Repo - GitHub exploration
-zai-cli repo tree facebook/react
-zai-cli repo search vercel/next.js "app router"
-zai-cli repo read anthropics/anthropic-sdk-python README.md
-zai-cli repo search openai/codex "config" --language en
-zai-cli repo tree openai/codex --path codex-rs --depth 2
+zai-tools repo tree facebook/react
+zai-tools repo search vercel/next.js "app router"
+zai-tools repo read anthropics/anthropic-sdk-python README.md
+zai-tools repo search openai/codex "config" --language en
+zai-tools repo tree openai/codex --path codex-rs --depth 2
 
 # Doctor - check setup
-zai-cli doctor
-zai-cli doctor --no-vision
+zai-tools doctor
+zai-tools doctor --no-vision
+
+# OCR - extract text from images/PDFs
+zai-tools ocr ./document.png
+zai-tools ocr ./report.pdf --mode table --pages 1-5
+
+# Text - LLM chat
+zai-tools text "What is TypeScript?"
+zai-tools text "Summarize this" --file ./doc.txt --model glm-5.1
+
+# Image - generate images
+zai-tools image "A futuristic city skyline at sunset"
+zai-tools image "Portrait of a cat" --model cogview-4 --save ./output.png
+
+# Tokenize - count tokens
+zai-tools tokenize "Hello, how are you?"
+
+# Auth - check API key
+zai-tools auth status
+zai-tools auth check
+
+# Config - view and set defaults
+zai-tools config show
+zai-tools config set vision_model glm-5v-turbo
+
+# Skills - browse and run skill definitions
+zai-tools skill list
+zai-tools skill show prd-to-app
 ```
 
 ## Output Format
 
-Default output is **data-only** for token efficiency. Use `--output-format json` for structured responses:
+Default output is **data-only** for token efficiency. Non-TTY output (piped) auto-switches to JSON. Use `--output-format json` or `--json` for structured responses:
 
 ```json
 {
@@ -156,5 +188,5 @@ MIT - see [LICENSE](LICENSE).
 
 ## Links
 
-- [npm package](https://www.npmjs.com/package/zai-cli)
-- [OpenSkills](https://github.com/numman-ali/openskills)
+- [npm package](https://www.npmjs.com/package/zai-tools)
+- [GitHub Repository](https://github.com/ameno-/zai-cli)

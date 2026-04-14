@@ -58,7 +58,7 @@ export async function read(
 export const READ_HELP = `
 Read Command - Fetch and parse web page content using Z.AI WebReader MCP
 
-Usage: zai-cli read <url> [options]
+Usage: zai-tools read <url> [options]
 
 Options:
   --format <f>    Output format: markdown (default), text
@@ -71,10 +71,10 @@ Options:
   --timeout <s>   Request timeout in seconds (default: 20)
 
 Examples:
-  zai-cli read https://docs.example.com/api
-  zai-cli read https://github.com/owner/repo --format text
-  zai-cli read https://blog.example.com/post --no-images --with-links
-  zai-cli read https://blog.example.com/post --with-images-summary
+  zai-tools read https://docs.example.com/api
+  zai-tools read https://github.com/owner/repo --format text
+  zai-tools read https://blog.example.com/post --no-images --with-links
+  zai-tools read https://blog.example.com/post --with-images-summary
 
 Output format:
   Parsed page content (string or structured object)

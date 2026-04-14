@@ -8,3 +8,5 @@ export * from './output.js';
 export * from './image.js';
 export * from './api-client.js';
 export * from './mcp-client.js';
+export * from './models.js';
+export * from './user-config.js';

@@ -1,6 +1,4 @@
-/**
- * Output formatting for zai-cli
- */
+import { ZaiError } from './errors.js';
 
 export interface SuccessResponse<T = unknown> {
   success: true;
@@ -12,6 +10,7 @@ export interface ErrorResponse {
   success: false;
   error: string;
   code?: string;
+  exitCode?: number;
   help?: string;
 }
 
@@ -20,14 +19,27 @@ export type Response<T = unknown> = SuccessResponse<T> | ErrorResponse;
 export type OutputMode = 'data' | 'json' | 'pretty';
 
 let outputMode: OutputMode = (process.env.ZAI_OUTPUT_MODE as OutputMode) || 'data';
+let explicitOutputMode = false;
 
 export function setOutputMode(mode: OutputMode): void {
   outputMode = mode;
   process.env.ZAI_OUTPUT_MODE = mode;
+  explicitOutputMode = true;
 }
 
 export function getOutputMode(): OutputMode {
   return outputMode;
+}
+
+export function isRobotMode(): boolean {
+  return outputMode === 'json' || outputMode === 'pretty';
+}
+
+export function initAutoOutputMode(): void {
+  if (!explicitOutputMode && !process.stdout.isTTY) {
+    outputMode = 'json';
+    process.env.ZAI_OUTPUT_MODE = 'json';
+  }
 }
 
 export function success<T>(data: T): SuccessResponse<T> {
@@ -38,11 +50,12 @@ export function success<T>(data: T): SuccessResponse<T> {
   };
 }
 
-export function error(message: string, code?: string, help?: string): ErrorResponse {
+export function error(message: string, code?: string, help?: string, exitCode?: number): ErrorResponse {
   return {
     success: false,
     error: message,
     ...(code && { code }),
+    ...(exitCode !== undefined && { exitCode }),
     ...(help && { help }),
   };
 }
@@ -64,8 +77,15 @@ export function outputSuccess<T>(data: T): void {
   output(success(data));
 }
 
-export function outputError(message: string, code?: string, help?: string): void {
+export function outputError(message: string, code?: string, help?: string, exitCodeOverride?: number): void {
+  const exitCode = exitCodeOverride ?? 1;
   const pretty = outputMode === 'pretty';
-  console.error(JSON.stringify(error(message, code, help), null, pretty ? 2 : 0));
-  process.exit(1);
+  console.error(JSON.stringify(error(message, code, help, exitCode), null, pretty ? 2 : 0));
+  process.exit(exitCode);
+}
+
+export function outputZaiError(err: ZaiError): void {
+  const pretty = outputMode === 'pretty';
+  console.error(JSON.stringify(error(err.message, err.code, err.help, err.exitCode), null, pretty ? 2 : 0));
+  process.exit(err.exitCode);
 }

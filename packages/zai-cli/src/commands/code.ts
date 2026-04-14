@@ -80,18 +80,18 @@ export const CODE_HELP = `
 Code Mode - Execute TypeScript tool chains
 
 Usage:
-  zai-cli code run <file> [options]
-  zai-cli code eval <code> [options]
-  zai-cli code interfaces
-  zai-cli code prompt
+  zai-tools code run <file> [options]
+  zai-tools code eval <code> [options]
+  zai-tools code interfaces
+  zai-tools code prompt
 
 Options:
   --timeout <ms>   Execution timeout (default: 30000)
   --logs           Include console logs in output
 
 Examples:
-  zai-cli code run ./chain.ts
-  zai-cli code eval "const r = await zai.search.webSearchPrime({search_query:'ZAI'}); return r;"
-  zai-cli code interfaces
-  zai-cli code prompt
+  zai-tools code run ./chain.ts
+  zai-tools code eval "const r = await zai.search.webSearchPrime({search_query:'ZAI'}); return r;"
+  zai-tools code interfaces
+  zai-tools code prompt
 `.trim();

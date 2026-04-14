@@ -69,13 +69,13 @@ export async function doctor(options: DoctorOptions = {}): Promise<void> {
 export const DOCTOR_HELP = `
 Doctor - Check environment and MCP connectivity
 
-Usage: zai-cli doctor [options]
+Usage: zai-tools doctor [options]
 
 Options:
   --no-tools   Skip tool discovery (env-only check)
   --no-vision  Skip vision MCP server (faster startup)
 
 Examples:
-  zai-cli doctor
-  zai-cli doctor --no-tools
+  zai-tools doctor
+  zai-tools doctor --no-tools
 `.trim();

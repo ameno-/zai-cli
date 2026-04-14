@@ -1,5 +1,5 @@
 ---
-name: zai-cli
+name: zai-tools
 description: |
   Z.AI CLI providing:
   - Vision: image/video analysis, OCR, UI-to-code, error diagnosis (GLM-4.6V)
@@ -13,7 +13,7 @@ description: |
 
 # ZAI CLI
 
-Access Z.AI capabilities via `npx zai-cli`. The CLI is self-documenting - use `--help` at any level.
+Access Z.AI capabilities via `npx zai-tools`. The CLI is self-documenting - use `--help` at any level.
 
 ## Setup
 
@@ -41,22 +41,22 @@ Get a key at: https://z.ai/manage-apikey/apikey-list
 
 ```bash
 # Analyze an image
-npx zai-cli vision analyze ./screenshot.png "What errors do you see?"
+npx zai-tools vision analyze ./screenshot.png "What errors do you see?"
 
 # Search the web
-npx zai-cli search "React 19 new features" --count 5
+npx zai-tools search "React 19 new features" --count 5
 
 # Read a web page
-npx zai-cli read https://docs.example.com/api
-npx zai-cli read https://docs.example.com/api --with-images-summary --no-gfm
+npx zai-tools read https://docs.example.com/api
+npx zai-tools read https://docs.example.com/api --with-images-summary --no-gfm
 
 # Explore a GitHub repo
-npx zai-cli repo search facebook/react "server components"
-npx zai-cli repo search openai/codex "config" --language en
-npx zai-cli repo tree openai/codex --path codex-rs --depth 2
+npx zai-tools repo search facebook/react "server components"
+npx zai-tools repo search openai/codex "config" --language en
+npx zai-tools repo tree openai/codex --path codex-rs --depth 2
 
 # Check setup
-npx zai-cli doctor
+npx zai-tools doctor
 ```
 
 ## Output

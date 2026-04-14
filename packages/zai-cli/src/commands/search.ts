@@ -57,7 +57,7 @@ export async function search(
 export const SEARCH_HELP = `
 Search Command - Real-time web search using Z.AI WebSearchPrime MCP
 
-Usage: zai-cli search <query> [options]
+Usage: zai-tools search <query> [options]
 
 Options:
   --domain <d>      Limit to specific domain (e.g., github.com)
@@ -67,10 +67,10 @@ Options:
   --count <n>         Limit number of results
 
 Examples:
-  zai-cli search "React 19 new features"
-  zai-cli search "TypeScript best practices"
-  zai-cli search "Node.js security" --domain nodejs.org
-  zai-cli search "AI news" --recency oneWeek
+  zai-tools search "React 19 new features"
+  zai-tools search "TypeScript best practices"
+  zai-tools search "Node.js security" --domain nodejs.org
+  zai-tools search "AI news" --recency oneWeek
 
 Output format:
   [

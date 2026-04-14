@@ -12,12 +12,12 @@ This directory contains skills for AI agents. Each skill has a `SKILL.md` file w
 
 **OpenSkills** (universal):
 ```bash
-npx openskills install numman-ali/zai-cli
+npx openskills install ameno-/zai-cli
 ```
 
 **Claude Code**:
 ```bash
-claude skill install numman-ali/zai-cli --skill zai-cli
+claude skill install ameno-/zai-cli --skill zai-cli
 ```
 
 ## Add a Skill

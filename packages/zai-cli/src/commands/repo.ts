@@ -204,7 +204,7 @@ export async function repoRead(
 export const REPO_HELP = `
 Repo Commands - Explore GitHub repositories using ZRead
 
-Usage: zai-cli repo <command> <owner/repo> [args]
+Usage: zai-tools repo <command> <owner/repo> [args]
 
 Commands:
   search <owner/repo> <query>   Search docs and code in repository
@@ -219,11 +219,11 @@ Tree Options:
   --depth <n>         Expand subdirectory trees (default: 1)
 
 Examples:
-  zai-cli repo search facebook/react "server components"
-  zai-cli repo search facebook/react "server components" --language en
-  zai-cli repo tree vercel/next.js
-  zai-cli repo tree vercel/next.js --path packages --depth 2
-  zai-cli repo read anthropics/anthropic-sdk-python src/anthropic/client.py
+  zai-tools repo search facebook/react "server components"
+  zai-tools repo search facebook/react "server components" --language en
+  zai-tools repo tree vercel/next.js
+  zai-tools repo tree vercel/next.js --path packages --depth 2
+  zai-tools repo read anthropics/anthropic-sdk-python src/anthropic/client.py
 
 Notes:
   - Repository must be public

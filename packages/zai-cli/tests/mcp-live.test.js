@@ -108,7 +108,7 @@ describeLive('MCP Live Tests', () => {
   });
 
   it('calls every discovered tool (mapped coverage)', async () => {
-    const repo = process.env.ZAI_TEST_REPO || 'numman-ali/zai-cli';
+    const repo = process.env.ZAI_TEST_REPO || 'ameno-/zai-cli';
     const repoFile = process.env.ZAI_TEST_REPO_FILE || 'README.md';
     const repoDir = process.env.ZAI_TEST_REPO_DIR;
     const basePrompt = 'Test prompt';

@@ -164,8 +164,8 @@ export const TOOLS_HELP = `
 Tools - Discover MCP tools and schemas
 
 Usage:
-  zai-cli tools [options]
-  zai-cli tool <name>
+  zai-tools tools [options]
+  zai-tools tool <name>
 
 Options:
   --filter <text>   Filter tools by name
@@ -174,17 +174,17 @@ Options:
   --no-vision       Skip vision MCP server (faster startup)
 
 Examples:
-  zai-cli tools
-  zai-cli tools --filter vision
-  zai-cli tools --full
-  zai-cli tools --typescript
-  zai-cli tool zai.vision.analyze_image
+  zai-tools tools
+  zai-tools tools --filter vision
+  zai-tools tools --full
+  zai-tools tools --typescript
+  zai-tools tool zai.vision.analyze_image
 `.trim();
 
 export const CALL_HELP = `
 Call - Invoke a tool by name with JSON arguments
 
-Usage: zai-cli call <tool> [options]
+Usage: zai-tools call <tool> [options]
 
 Options:
   --json <json>     Inline JSON args (prefix with @file to load)
@@ -194,7 +194,7 @@ Options:
   --no-vision       Skip vision MCP server (faster startup)
 
 Examples:
-  zai-cli call zai.search.webSearchPrime --json '{"search_query":"LLM tools"}'
-  zai-cli call zai.reader.webReader --file ./args.json
-  echo '{"repo_name":"owner/repo"}' | zai-cli call zai.zread.get_repo_structure --stdin
+  zai-tools call zai.search.webSearchPrime --json '{"search_query":"LLM tools"}'
+  zai-tools call zai.reader.webReader --file ./args.json
+  echo '{"repo_name":"owner/repo"}' | zai-tools call zai.zread.get_repo_structure --stdin
 `.trim();
